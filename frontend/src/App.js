@@ -1,52 +1,68 @@
-import { useEffect } from "react";
-import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
-
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
-  return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
+import React, { useState, useEffect } from 'react';
+import './App.css';
+import Sidebar from './components/Sidebar';
+import MainContent from './components/MainContent';
+import MusicPlayer from './components/MusicPlayer';
+import { mockSongs } from './data/mockData';
 
 function App() {
+  const [currentView, setCurrentView] = useState('home');
+  const [currentPlaylist, setCurrentPlaylist] = useState(null);
+  const [currentSong, setCurrentSong] = useState(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentSongIndex, setCurrentSongIndex] = useState(0);
+
+  // Load YouTube API
+  useEffect(() => {
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    const firstScriptTag = document.getElementsByTagName('script')[0];
+    firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+    window.onYouTubeIframeAPIReady = () => {
+      console.log('YouTube API ready');
+    };
+  }, []);
+
+  const handleSongSelect = (song) => {
+    setCurrentSong(song);
+    setCurrentSongIndex(mockSongs.findIndex(s => s.id === song.id));
+    setIsPlaying(true);
+  };
+
+  const handleNext = () => {
+    const nextIndex = (currentSongIndex + 1) % mockSongs.length;
+    setCurrentSongIndex(nextIndex);
+    setCurrentSong(mockSongs[nextIndex]);
+  };
+
+  const handlePrevious = () => {
+    const prevIndex = currentSongIndex === 0 ? mockSongs.length - 1 : currentSongIndex - 1;
+    setCurrentSongIndex(prevIndex);
+    setCurrentSong(mockSongs[prevIndex]);
+  };
+
   return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+    <div className="h-screen bg-black flex">
+      <Sidebar 
+        currentView={currentView}
+        setCurrentView={setCurrentView}
+        currentPlaylist={currentPlaylist}
+        setCurrentPlaylist={setCurrentPlaylist}
+      />
+      <MainContent 
+        currentView={currentView}
+        currentPlaylist={currentPlaylist}
+        onSongSelect={handleSongSelect}
+        currentSong={currentSong}
+      />
+      <MusicPlayer 
+        currentSong={currentSong}
+        isPlaying={isPlaying}
+        setIsPlaying={setIsPlaying}
+        onNext={handleNext}
+        onPrevious={handlePrevious}
+      />
     </div>
   );
 }
